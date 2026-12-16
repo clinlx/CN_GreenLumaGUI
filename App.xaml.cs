@@ -36,12 +36,13 @@ namespace CN_GreenLumaGUI
 
 			base.OnStartup(e);
 
-            // 配置加载完成后再检查“不再显示”，避免默认值覆盖用户选择。
+            /* 暂停启动警告，恢复时同时启用设置页入口。
             WeakReferenceMessenger.Default.Register<App, LoadFinishedMessage>(this, (app, message) =>
             {
                 WeakReferenceMessenger.Default.Unregister<LoadFinishedMessage>(app);
                 app.Dispatcher.BeginInvoke(new Action(app.ShowStartupNotice));
             });
+            */
 
             // 手動啟動主窗口，確保語言資源加載完畢後才創建窗口
             MainWindow = new MainWindow();
