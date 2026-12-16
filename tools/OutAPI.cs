@@ -360,29 +360,19 @@ namespace CN_GreenLumaGUI.tools
         }
         public static void CleanProcess()
         {
-            //如果有残留注入器，就关闭进程(防止出问题了没退出)
-            var injectorProcesses = Process.GetProcessesByName("spcrun");
-            if (injectorProcesses.Length > 0)
+            // Stop any injector left by an earlier launch before restarting Steam.
+            foreach (var name in new[] { "spcrun", "DLLInjector", "DLLInjector_bak" })
             {
-                foreach (var process in injectorProcesses)
+                foreach (var process in Process.GetProcessesByName(name))
                 {
-                    process.Kill(true);
-                }
-            }
-            var injectorProcesses1 = Process.GetProcessesByName("DLLInjector");
-            if (injectorProcesses1.Length > 0)
-            {
-                foreach (var process in injectorProcesses1)
-                {
-                    process.Kill(true);
-                }
-            }
-            var injectorProcesses2 = Process.GetProcessesByName("DLLInjector_bak");
-            if (injectorProcesses2.Length > 0)
-            {
-                foreach (var process in injectorProcesses2)
-                {
-                    process.Kill(true);
+                    using (process)
+                    {
+                        try
+                        {
+                            if (!process.HasExited) process.Kill(true);
+                        }
+                        catch (InvalidOperationException) { /* The injector already exited. */ }
+                    }
                 }
             }
         }

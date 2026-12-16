@@ -19,6 +19,7 @@
     <sys:String x:Key="FamilyPatch_Requires64Bit">InsaneFamilyPatch only includes 64-bit DLLs and cannot run with 32-bit Steam.</sys:String>
     <sys:String x:Key="FamilyPatch_NoActiveAccount">The active Steam account could not be determined, so game launch options cannot be updated.</sys:String>
     <sys:String x:Key="FamilyPatch_ApplyFailed">Could not configure the Family Sharing patch: {0}</sys:String>
+    <sys:String x:Key="FamilyPatch_SpacewarConfigValidationFailed">Steam configuration could not be safely validated. No changes were written.</sys:String>
     <sys:String x:Key="FamilyPatch_FilesMissing">Family Sharing Patch files are missing or changed: {0}. Security software may have quarantined them; check its quarantine history. The Patch may not be active.</sys:String>
     <sys:String x:Key="Startup_NoticeMessage" xml:space="preserve">Steam now performs server-side checks for Family Sharing. Continuing to use CN-GreenLumaGUI versions earlier than 1.8.0 or GreenLuma versions earlier than 1.8.8 may force you to log out and could even result in an account ban. Using these older versions is not recommended.
 
@@ -222,6 +223,7 @@ For family-shared games, selecting only the correct depots allows download/updat
     <sys:String x:Key="Dock_SteamPathNotFound">Unable to find Steam path!</sys:String>
     <sys:String x:Key="Dock_SteamPathInvalid">Invalid Steam path!</sys:String>
     <sys:String x:Key="Dock_SteamPathError">Steam path error!</sys:String>
+    <sys:String x:Key="Dock_SteamStopTimedOut">Steam did not close in time. Please close Steam fully and try again.</sys:String>
     <sys:String x:Key="Dock_NoGamesSelected">Please select games to unlock first.</sys:String>
     <sys:String x:Key="Dock_WriteFailed">Write failed!</sys:String>
     <sys:String x:Key="Dock_FileMissing">Files missing!</sys:String>

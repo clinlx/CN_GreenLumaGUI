@@ -19,6 +19,7 @@
     <sys:String x:Key="FamilyPatch_Requires64Bit">InsaneFamilyPatch містить лише 64-бітні DLL і не працює з 32-бітним Steam.</sys:String>
     <sys:String x:Key="FamilyPatch_NoActiveAccount">Не вдалося визначити активний обліковий запис Steam для зміни параметрів запуску гри.</sys:String>
     <sys:String x:Key="FamilyPatch_ApplyFailed">Не вдалося налаштувати сімейний патч: {0}</sys:String>
+    <sys:String x:Key="FamilyPatch_SpacewarConfigValidationFailed">Не вдалося безпечно перевірити конфігурацію Steam. Зміни не записано.</sys:String>
     <sys:String x:Key="FamilyPatch_FilesMissing">Файли сімейного патча відсутні або змінені: {0}. Антивірус міг помістити їх у карантин; перевірте журнал карантину. Патч може не працювати.</sys:String>
     <sys:String x:Key="Startup_NoticeMessage" xml:space="preserve">Steam тепер перевіряє сімейний доступ на стороні сервера. Подальше використання версій CN-GreenLumaGUI нижче 1.8.0 або версій GreenLuma нижче 1.8.8 може призвести до примусового виходу з облікового запису й навіть до його блокування. Використовувати ці старі версії не рекомендується.
 
@@ -222,6 +223,7 @@
     <sys:String x:Key="Dock_SteamPathNotFound">Не вдалося знайти шлях до Steam!</sys:String>
     <sys:String x:Key="Dock_SteamPathInvalid">Недійсний шлях до Steam!</sys:String>
     <sys:String x:Key="Dock_SteamPathError">Помилка шляху до Steam!</sys:String>
+    <sys:String x:Key="Dock_SteamStopTimedOut">Steam не закрився вчасно. Повністю закрийте Steam і спробуйте ще раз.</sys:String>
     <sys:String x:Key="Dock_NoGamesSelected">Будь ласка, спочатку виберіть ігри для розблокування.</sys:String>
     <sys:String x:Key="Dock_WriteFailed">Помилка запису!</sys:String>
     <sys:String x:Key="Dock_FileMissing">Файли відсутні!</sys:String>

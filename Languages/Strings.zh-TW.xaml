@@ -19,6 +19,7 @@
     <sys:String x:Key="FamilyPatch_Requires64Bit">InsaneFamilyPatch 僅提供 64 位元 DLL，無法用於 32 位元 Steam。</sys:String>
     <sys:String x:Key="FamilyPatch_NoActiveAccount">無法判定目前自動登入的 Steam 帳號，因此無法更新遊戲啟動選項。</sys:String>
     <sys:String x:Key="FamilyPatch_ApplyFailed">設定家庭共享補丁失敗：{0}</sys:String>
+    <sys:String x:Key="FamilyPatch_SpacewarConfigValidationFailed">無法安全驗證 Steam 設定，未寫入任何修改。</sys:String>
     <sys:String x:Key="FamilyPatch_FilesMissing">家庭共享 Patch 檔案遺失或遭修改：{0}。安全軟體可能已將其隔離，請檢查隔離紀錄。Patch 可能未生效。</sys:String>
     <sys:String x:Key="Startup_NoticeMessage" xml:space="preserve">Steam 已在伺服器端對家庭共享進行驗證。繼續使用低於 1.8.0 的 CN-GreenLumaGUI 版本，或低於 1.8.8 的 GreenLuma 版本，可能導致被強制登出，甚至有帳號遭封鎖的風險，不建議繼續使用這些舊版本。
 
@@ -222,6 +223,7 @@
     <sys:String x:Key="Dock_SteamPathNotFound">無法找到 Steam 路徑！</sys:String>
     <sys:String x:Key="Dock_SteamPathInvalid">Steam 路徑無效！</sys:String>
     <sys:String x:Key="Dock_SteamPathError">Steam 路徑錯誤！</sys:String>
+    <sys:String x:Key="Dock_SteamStopTimedOut">Steam 未能及時關閉。請完全結束 Steam 後再試。</sys:String>
     <sys:String x:Key="Dock_NoGamesSelected">請先勾選需要解鎖的遊戲。</sys:String>
     <sys:String x:Key="Dock_WriteFailed">寫入失敗！</sys:String>
     <sys:String x:Key="Dock_FileMissing">檔案遺失！</sys:String>

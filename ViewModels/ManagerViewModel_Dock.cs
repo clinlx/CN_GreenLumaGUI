@@ -317,6 +317,7 @@ namespace CN_GreenLumaGUI.ViewModels
 
         private volatile string buttonState = "Disable";
         private int patchCleanupPending = 1;
+        private volatile bool launchReadyForDetection;
         private DateTime lastPatchCleanupErrorLog = DateTime.MinValue;
         private readonly object patchPreparationLock = new();
         public static bool SteamRunning => ManagerWindow.ViewModel?.buttonState == "CloseSteam";
@@ -416,7 +417,6 @@ namespace CN_GreenLumaGUI.ViewModels
         private void NormalRestartButton()
         {
             if (buttonState != "CloseSteam") return;
-            KillSteam();
             StartWithoutInject();
         }
 
@@ -424,7 +424,6 @@ namespace CN_GreenLumaGUI.ViewModels
         private void InjectRestartButton()
         {
             if (buttonState != "CloseSteam") return;
-            KillSteam();
             StartWithInject();
         }
         private int lastStartType = 0;
@@ -455,12 +454,10 @@ namespace CN_GreenLumaGUI.ViewModels
                 return;
             }
 
-            KillSteam();
-            //防止前一次kill不及时，略微延时
-            await Task.Delay(500);
-
             try
             {
+                KillSteam();
+                WaitForSteamClientExit();
                 ConfigurePatchForLaunch(DataSystem.Instance.SteamPath!, familyPatchMode);
                 if (familyPatchMode && !VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!))
                 {
@@ -474,7 +471,9 @@ namespace CN_GreenLumaGUI.ViewModels
                 OutAPI.PrintLog($"Family patch preparation failed: {ex}");
                 if (familyPatchMode && !VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!))
                     return;
-                _ = OutAPI.MsgBox(string.Format(LocalizationService.GetString("FamilyPatch_ApplyFailed"), ex.Message), LocalizationService.GetString("Common_Error"));
+                var message = ex is TimeoutException ? ex.Message
+                    : string.Format(LocalizationService.GetString("FamilyPatch_ApplyFailed"), ex.Message);
+                _ = OutAPI.MsgBox(message, LocalizationService.GetString("Common_Error"));
                 return;
             }
 
@@ -486,7 +485,18 @@ namespace CN_GreenLumaGUI.ViewModels
             steamProcess.StartInfo.Arguments = SteamLaunchArguments.Build(
                 DataSystem.Instance.SkipSteamUpdate, DataSystem.Instance.CustomSteamLaunchArguments);
             steamProcess.StartInfo.UseShellExecute = false;
-            steamProcess.Start();
+            try
+            {
+                launchReadyForDetection = true;
+                steamProcess.Start();
+            }
+            catch (Exception ex)
+            {
+                StateToStartSteam();
+                OutAPI.PrintLog($"Steam launch failed: {ex}");
+                _ = OutAPI.MsgBox(ex.Message, LocalizationService.GetString("Common_Error"));
+                return;
+            }
 
 
             //等待启动，超过时间则认为未成功
@@ -594,8 +604,7 @@ namespace CN_GreenLumaGUI.ViewModels
                     return;
                 }
                 KillSteam();
-                //防止前一次kill不及时，略微延时
-                await Task.Delay(500);
+                WaitForSteamClientExit();
                 ConfigurePatchForLaunch(DataSystem.Instance.SteamPath!, familyPatchMode);
                 if (familyPatchMode && !VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!))
                 {
@@ -631,6 +640,7 @@ namespace CN_GreenLumaGUI.ViewModels
                     //throw new Exception();//测试模拟异常
                     //启动GreenLuma
                     OutAPI.PrintLog("GreenLuma start.");
+                    launchReadyForDetection = true;
                     int exitCode;
                     bool withBak = DataSystem.Instance.StartWithBak;
                     bool withAdmin = DataSystem.Instance.RunSteamWithAdmin;
@@ -802,6 +812,13 @@ namespace CN_GreenLumaGUI.ViewModels
                 }
 
             }
+            catch (TimeoutException e)
+            {
+                StateToStartSteam();
+                OutAPI.PrintLog($"Steam restart preparation timed out: {e}");
+                _ = OutAPI.MsgBox(e.Message, LocalizationService.GetString("Common_Error"));
+                return;
+            }
             catch (Exception e)
             {
                 _ = Task.Run(async () =>
@@ -897,15 +914,51 @@ namespace CN_GreenLumaGUI.ViewModels
         private void KillSteam()
         {
             OutAPI.CleanProcess();
-            //关闭Steam
-            if (steamProcesses is null) return;
-            foreach (var process in steamProcesses)
+            // Use a fresh snapshot: the watcher may still hold an exited process from its last poll.
+            foreach (var process in Process.GetProcessesByName("steam"))
             {
-                process.Kill(true);
+                using (process)
+                {
+                    try
+                    {
+                        if (!process.HasExited) process.Kill(true);
+                        if (!process.WaitForExit(10000))
+                            throw new TimeoutException(LocalizationService.GetString("Dock_SteamStopTimedOut"));
+                    }
+                    catch (InvalidOperationException) { /* The process exited between checks. */ }
+                }
+            }
+        }
+        private void WaitForSteamClientExit()
+        {
+            // Kill(true) and WaitForExit() only confirm that the root process exited.
+            // A restart must also wait for Steam's web helpers to finish exiting.
+            var wait = Stopwatch.StartNew();
+            TimeSpan? quietSince = null;
+            while (wait.Elapsed < TimeSpan.FromSeconds(20))
+            {
+                if (IsSteamProcessRunning() || IsProcessRunning("steamwebhelper"))
+                    quietSince = null;
+                else if (quietSince is null)
+                    quietSince = wait.Elapsed;
+                else if (wait.Elapsed - quietSince.Value >= TimeSpan.FromSeconds(2))
+                    return;
+                Thread.Sleep(250);
+            }
+            throw new TimeoutException(LocalizationService.GetString("Dock_SteamStopTimedOut"));
+        }
+        private static bool IsProcessRunning(string name)
+        {
+            var processes = Process.GetProcessesByName(name);
+            try { return processes.Length > 0; }
+            finally
+            {
+                foreach (var process in processes) process.Dispose();
             }
         }
         public void StateToDisable()
         {
+            launchReadyForDetection = false;
             Interlocked.Exchange(ref patchCleanupPending, 1);
             buttonState = "Disable";
             StartButtonColor = darkStartButtonColor;
@@ -916,6 +969,7 @@ namespace CN_GreenLumaGUI.ViewModels
         }
         public void StateToStartSteam()
         {
+            launchReadyForDetection = false;
             buttonState = "StartSteam";
             StartButtonColor = defStartButtonColor;
             StartButtonContent = defStartButtonContent;
@@ -934,47 +988,50 @@ namespace CN_GreenLumaGUI.ViewModels
         }
         private volatile int startSteamTimesNormal = 0;
         private volatile int startSteamTimes = 0;
-        private Process[]? steamProcesses;
         private void UpdateSteamState()
         {
             while (true)
             {
-                steamProcesses = Process.GetProcessesByName("steam");//获取指定的进程名   
-                if (steamProcesses.Length > 0) //如果可以获取到知道的进程名则说明已经启动
+                var steamProcesses = Process.GetProcessesByName("steam");
+                try
                 {
-                    Interlocked.Exchange(ref patchCleanupPending, 1);
-                    if (buttonState != "CloseSteam")
+                    if (steamProcesses.Length > 0)
                     {
-                        if (lastStartType < 0)
+                        Interlocked.Exchange(ref patchCleanupPending, 1);
+                        if (buttonState != "CloseSteam" &&
+                            (buttonState != "Disable" || launchReadyForDetection))
                         {
-                            startSteamTimesNormal++;
+                            if (lastStartType < 0)
+                                startSteamTimesNormal++;
+                            if (lastStartType > 0)
+                            {
+                                startSteamTimes++;
+                                DataSystem.Instance.StartSuccessTimes++;
+                            }
                         }
-                        if (lastStartType > 0)
+                        if (buttonState != "Disable" || launchReadyForDetection)
+                            StateToCloseSteam();
+                        Application.Current?.Dispatcher.Invoke((Action)delegate ()
                         {
-                            //记录本次运行启动次数
-                            startSteamTimes++;
-                            //记录总启动次数
-                            DataSystem.Instance.StartSuccessTimes++;
-                        }
+                            ButtonPromptTextEcho = Visibility.Collapsed;
+                        });
                     }
-                    StateToCloseSteam();
-                    Application.Current?.Dispatcher.Invoke((Action)delegate ()
+                    else
                     {
-                        ButtonPromptTextEcho = Visibility.Collapsed;
-                    });
-                }
-                else
-                {
-                    steamProcesses = null;
-                    if (buttonState != "Disable")
-                        StateToStartSteam();
-                    lock (this)
-                    {
-                        if (CancelWait)
+                        if (buttonState != "Disable")
                             StateToStartSteam();
+                        lock (this)
+                        {
+                            if (CancelWait)
+                                StateToStartSteam();
+                        }
+                        if (buttonState != "Disable")
+                            CleanupPatchAfterSteamClosed();
                     }
-                    if (buttonState != "Disable")
-                        CleanupPatchAfterSteamClosed();
+                }
+                finally
+                {
+                    foreach (var process in steamProcesses) process.Dispose();
                 }
                 Thread.Sleep(1000);
             }

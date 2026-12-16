@@ -19,6 +19,7 @@
     <sys:String x:Key="FamilyPatch_Requires64Bit">InsaneFamilyPatch 仅提供 64 位 DLL，不能用于 32 位 Steam。</sys:String>
     <sys:String x:Key="FamilyPatch_NoActiveAccount">无法确定当前自动登录的 Steam 账号，不能写入游戏启动选项。</sys:String>
     <sys:String x:Key="FamilyPatch_ApplyFailed">配置家庭共享补丁失败：{0}</sys:String>
+    <sys:String x:Key="FamilyPatch_SpacewarConfigValidationFailed">无法安全验证 Steam 配置，未写入任何修改。</sys:String>
     <sys:String x:Key="FamilyPatch_FilesMissing">家庭共享 Patch 文件丢失或被修改：{0}。安全软件可能已将其隔离，请检查隔离记录。Patch 可能未生效。</sys:String>
     <sys:String x:Key="Startup_NoticeMessage" xml:space="preserve">Steam 已在服务端对家庭共享进行校验。继续使用低于 1.8.0 的 CN-GreenLumaGUI 版本，或低于 1.8.8 的 GreenLuma 版本，可能导致被强制退出登录，甚至存在封号风险，不建议继续使用这些旧版本。
 
@@ -222,6 +223,7 @@
     <sys:String x:Key="Dock_SteamPathNotFound">无法找到 Steam 路径！</sys:String>
     <sys:String x:Key="Dock_SteamPathInvalid">Steam 路径无效！</sys:String>
     <sys:String x:Key="Dock_SteamPathError">steam路径错误！</sys:String>
+    <sys:String x:Key="Dock_SteamStopTimedOut">Steam 未能及时关闭。请完全退出 Steam 后重试。</sys:String>
     <sys:String x:Key="Dock_NoGamesSelected">请先勾选需要解锁的游戏。</sys:String>
     <sys:String x:Key="Dock_WriteFailed">写入失败！</sys:String>
     <sys:String x:Key="Dock_FileMissing">文件缺失！</sys:String>
