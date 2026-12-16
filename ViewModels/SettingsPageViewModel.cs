@@ -16,7 +16,6 @@ namespace CN_GreenLumaGUI.ViewModels
 {
     public class SettingsPageViewModel : ObservableObject
     {
-        //TODO: 启动Steam后自动关闭软件，开启软件若未启动自动启动steam。
         private readonly SettingsPage page;
 		private readonly ObservableCollection<LanguageOption> languageOptions;
 		private readonly ObservableCollection<BitModeOption> bitModeOptions;
@@ -301,6 +300,26 @@ namespace CN_GreenLumaGUI.ViewModels
         {
             get => DataSystem.Instance.UseFamilyPatch;
             set => DataSystem.Instance.UseFamilyPatch = value;
+        }
+        public bool IsUseGreenLumaWithPatch
+        {
+            get => DataSystem.Instance.UseGreenLumaWithPatch;
+            set => DataSystem.Instance.UseGreenLumaWithPatch = value;
+        }
+        public bool AutoCloseAfterSteamStart
+        {
+            get => DataSystem.Instance.AutoCloseAfterSteamStart;
+            set => DataSystem.Instance.AutoCloseAfterSteamStart = value;
+        }
+        public bool AutoInjectAndStartSteam
+        {
+            get => DataSystem.Instance.AutoInjectAndStartSteam;
+            set => DataSystem.Instance.AutoInjectAndStartSteam = value;
+        }
+        public string CustomSteamLaunchArguments
+        {
+            get => DataSystem.Instance.CustomSteamLaunchArguments;
+            set => DataSystem.Instance.CustomSteamLaunchArguments = value;
         }
         public bool IsSingleConfigFileMode
         {

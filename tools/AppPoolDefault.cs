@@ -1,8 +1,8 @@
 namespace CN_GreenLumaGUI.tools
 {
 	/// <summary>
-	/// 内置的“用于替换的app池”默认列表。
-	/// 仅在配置文件不存在时用于生成默认配置txt，之后一律以配置txt为准。
+	/// 内置的“用于替换的app池”默认列表，与 GreenLuma 2026 1.8.9 的 AppList.ini 同步。
+	/// 仅在 apppool.txt 不存在时使用；用户的覆盖文件优先。
 	/// </summary>
 	internal static class AppPoolDefault
 	{

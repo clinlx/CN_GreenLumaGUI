@@ -158,7 +158,8 @@ public static class FamilyPatchManager
             {
                 var target = Path.Combine(directory, name);
                 var backup = target + BackupSuffix;
-                if (!File.Exists(target) || !string.Equals(Hash(File.ReadAllBytes(target)), installed.Hash, StringComparison.OrdinalIgnoreCase))
+                // A quarantined app-owned DLL is already absent; still restore any original file.
+                if (File.Exists(target) && !string.Equals(Hash(File.ReadAllBytes(target)), installed.Hash, StringComparison.OrdinalIgnoreCase))
                     throw new IOException($"Family patch file changed outside this application: {target}");
                 if (installed.HadOriginal && !File.Exists(backup))
                     throw new IOException($"Family patch backup is missing: {backup}");

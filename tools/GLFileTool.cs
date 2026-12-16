@@ -189,7 +189,6 @@ namespace CN_GreenLumaGUI.tools
 				return false;
 			return true;
 		}
-		//TODO: 带Steam启动参数
 		public static int StartGreenLuma(bool adminModel = true)
 		{
 			//日志清理
@@ -522,7 +521,7 @@ namespace CN_GreenLumaGUI.tools
 			File.WriteAllText(GreenLumaNoQuestionFile, "1");
 			// 生成 ini 文件
 			string configTemp;
-			var commandLine = skipSteamUpdate ? "-noverifyfiles -nobootstrapupdate -skipinitialbootstrap -norepairfiles -overridepackageurl" : "-test";
+			var commandLine = SteamLaunchArguments.Build(skipSteamUpdate, DataSystem.Instance.CustomSteamLaunchArguments);
 
 			if (File.Exists(OverrideConfigTemp)) configTemp = File.ReadAllText(OverrideConfigTemp);
 			else configTemp = OutAPI.GetFromRes("DLLInjector.configTemp.ini")!;

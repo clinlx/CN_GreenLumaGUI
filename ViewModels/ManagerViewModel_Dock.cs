@@ -60,6 +60,15 @@ namespace CN_GreenLumaGUI.ViewModels
                     IsBackground = true
                 };
                 updateThread.Start();
+                if (DataSystem.Instance.AutoInjectAndStartSteam)
+                {
+                    Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (DataSystem.Instance.AutoInjectAndStartSteam &&
+                            buttonState == "StartSteam" && !IsSteamProcessRunning())
+                            StartWithInject();
+                    }));
+                }
             });
             WeakReferenceMessenger.Default.Register<CheckedNumChangedMessage>(this, (r, m) =>
             {
@@ -306,12 +315,17 @@ namespace CN_GreenLumaGUI.ViewModels
         public RelayCommand? NormalRestartButtonCmd { get; set; }
         public RelayCommand? InjectRestartButtonCmd { get; set; }
 
-        private string buttonState = "Disable";
+        private volatile string buttonState = "Disable";
+        private int patchCleanupPending = 1;
+        private DateTime lastPatchCleanupErrorLog = DateTime.MinValue;
+        private readonly object patchPreparationLock = new();
         public static bool SteamRunning => ManagerWindow.ViewModel?.buttonState == "CloseSteam";
         private void StartWithInject()
         {
             //超出上限时提醒
-            if (!DataSystem.Instance.UseFamilyPatch && CheckedNumNow > MaxUnlockNum)
+            bool familyPatchMode = DataSystem.Instance.UseFamilyPatch;
+            bool launchGreenLuma = !familyPatchMode || (DataSystem.Instance.UseGreenLumaWithPatch && CheckedNumNow > 0);
+            if (launchGreenLuma && CheckedNumNow > MaxUnlockNum)
             {
                 _ = OutAPI.MsgBox(LocalizationService.GetString("Dock_UnlockLimitExceeded"));
                 return;
@@ -331,10 +345,10 @@ namespace CN_GreenLumaGUI.ViewModels
                 CancelWait = false;
             }
             StateToDisable();
-            if (DataSystem.Instance.UseFamilyPatch)
+            if (familyPatchMode && !launchGreenLuma)
                 Task.Run(() => StartSteamNormal(true));
             else
-                Task.Run(StartSteamUnlock);
+                Task.Run(() => StartSteamUnlock(familyPatchMode));
         }
         private void StartWithoutInject()
         {
@@ -447,11 +461,7 @@ namespace CN_GreenLumaGUI.ViewModels
 
             try
             {
-                FamilyPatchManager.Apply(DataSystem.Instance.SteamPath!, familyPatchMode);
-                var spacewarIds = familyPatchMode
-                    ? DataSystem.Instance.GetGameDatas().Where(game => game.UseSpacewar).Select(game => game.GameId)
-                    : Enumerable.Empty<long>();
-                SpacewarLaunchOptions.Apply(DataSystem.Instance.SteamPath!, spacewarIds);
+                ConfigurePatchForLaunch(DataSystem.Instance.SteamPath!, familyPatchMode);
                 if (familyPatchMode && !VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!))
                 {
                     StateToStartSteam();
@@ -473,7 +483,8 @@ namespace CN_GreenLumaGUI.ViewModels
             // 正常启动 Steam（不注入）
             var steamProcess = new Process();
             steamProcess.StartInfo.FileName = DataSystem.Instance.SteamPath;
-            steamProcess.StartInfo.Arguments = DataSystem.Instance.SkipSteamUpdate ? "-noverifyfiles -nobootstrapupdate -skipinitialbootstrap -norepairfiles -overridepackageurl" : "-test";
+            steamProcess.StartInfo.Arguments = SteamLaunchArguments.Build(
+                DataSystem.Instance.SkipSteamUpdate, DataSystem.Instance.CustomSteamLaunchArguments);
             steamProcess.StartInfo.UseShellExecute = false;
             steamProcess.Start();
 
@@ -503,8 +514,30 @@ namespace CN_GreenLumaGUI.ViewModels
             else
             {
                 OutAPI.PrintLog("Start Steam without inject : success");
+                CloseAfterSteamStartIfEnabled();
             }
             lastStartType = 0;
+        }
+
+        private static bool IsSteamProcessRunning()
+        {
+            var processes = Process.GetProcessesByName("steam");
+            try { return processes.Length > 0; }
+            finally
+            {
+                foreach (var process in processes)
+                    process.Dispose();
+            }
+        }
+
+        private void CloseAfterSteamStartIfEnabled()
+        {
+            if (!DataSystem.Instance.AutoCloseAfterSteamStart) return;
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (DataSystem.Instance.AutoCloseAfterSteamStart && windowFrom.IsVisible && IsSteamProcessRunning())
+                    windowFrom.Close();
+            }));
         }
 
         private static bool VerifyFamilyPatchFiles(string steamExePath)
@@ -518,7 +551,18 @@ namespace CN_GreenLumaGUI.ViewModels
                 LocalizationService.GetString("Common_Warning"));
             return false;
         }
-        private async Task StartSteamUnlock()
+        private void ConfigurePatchForLaunch(string steamExePath, bool familyPatchMode)
+        {
+            lock (patchPreparationLock)
+            {
+                FamilyPatchManager.Apply(steamExePath, familyPatchMode);
+                var spacewarIds = familyPatchMode
+                    ? DataSystem.Instance.GetGameDatas().Where(game => game.UseSpacewar).Select(game => game.GameId)
+                    : Enumerable.Empty<long>();
+                SpacewarLaunchOptions.Apply(steamExePath, spacewarIds);
+            }
+        }
+        private async Task StartSteamUnlock(bool familyPatchMode)
         {
             lastStartType = 1;
             bool isNoCheckedGame = false;
@@ -552,8 +596,12 @@ namespace CN_GreenLumaGUI.ViewModels
                 KillSteam();
                 //防止前一次kill不及时，略微延时
                 await Task.Delay(500);
-                FamilyPatchManager.Apply(DataSystem.Instance.SteamPath!, false);
-                SpacewarLaunchOptions.Apply(DataSystem.Instance.SteamPath!, Enumerable.Empty<long>());
+                ConfigurePatchForLaunch(DataSystem.Instance.SteamPath!, familyPatchMode);
+                if (familyPatchMode && !VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!))
+                {
+                    StateToStartSteam();
+                    return;
+                }
                 DateTime beginTime = DateTime.Now;
                 //解锁模式启动steam
                 if (DataSystem.Instance.CheckedNum > 0)
@@ -601,6 +649,8 @@ namespace CN_GreenLumaGUI.ViewModels
                         return;
                     }
                     await Task.Delay(5000);
+                    if (familyPatchMode)
+                        VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!);
                     //返回值分析
                     bool exitCodeIgnore = false;
                     string? errStr = "";
@@ -826,6 +876,10 @@ namespace CN_GreenLumaGUI.ViewModels
                     CancelWait = true;
                 }
             }
+            else if (!isNoCheckedGame)
+            {
+                CloseAfterSteamStartIfEnabled();
+            }
 
             lastStartType = 0;
         }
@@ -852,6 +906,7 @@ namespace CN_GreenLumaGUI.ViewModels
         }
         public void StateToDisable()
         {
+            Interlocked.Exchange(ref patchCleanupPending, 1);
             buttonState = "Disable";
             StartButtonColor = darkStartButtonColor;
             StartButtonContent = darkStartButtonContent;
@@ -887,6 +942,7 @@ namespace CN_GreenLumaGUI.ViewModels
                 steamProcesses = Process.GetProcessesByName("steam");//获取指定的进程名   
                 if (steamProcesses.Length > 0) //如果可以获取到知道的进程名则说明已经启动
                 {
+                    Interlocked.Exchange(ref patchCleanupPending, 1);
                     if (buttonState != "CloseSteam")
                     {
                         if (lastStartType < 0)
@@ -917,8 +973,34 @@ namespace CN_GreenLumaGUI.ViewModels
                         if (CancelWait)
                             StateToStartSteam();
                     }
+                    if (buttonState != "Disable")
+                        CleanupPatchAfterSteamClosed();
                 }
                 Thread.Sleep(1000);
+            }
+        }
+        private void CleanupPatchAfterSteamClosed()
+        {
+            var steamPath = DataSystem.Instance.SteamPath;
+            if (string.IsNullOrWhiteSpace(steamPath) || !File.Exists(steamPath)) return;
+            lock (patchPreparationLock)
+            {
+                if (buttonState == "Disable") return;
+                if (Interlocked.CompareExchange(ref patchCleanupPending, 0, 1) != 1) return;
+                try
+                {
+                    FamilyPatchManager.Apply(steamPath, false);
+                    SpacewarLaunchOptions.Apply(steamPath, Enumerable.Empty<long>());
+                }
+                catch (Exception ex)
+                {
+                    Interlocked.Exchange(ref patchCleanupPending, 1);
+                    if ((DateTime.UtcNow - lastPatchCleanupErrorLog).TotalSeconds >= 10)
+                    {
+                        OutAPI.PrintLog($"Automatic family patch cleanup failed: {ex}");
+                        lastPatchCleanupErrorLog = DateTime.UtcNow;
+                    }
+                }
             }
         }
         private bool isExpanded = true;

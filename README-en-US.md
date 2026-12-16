@@ -5,7 +5,8 @@
 
 ## Family Sharing modes and notes
 
-- Enable **Family Sharing Patch mode** in Settings to make the main Start button use **InsaneFamilyPatch 1.2.1** instead of the GreenLuma injector.
+- Enable **Family Sharing Patch mode** in Settings to make the main Start button use only **InsaneFamilyPatch 1.2.1** by default.
+- The optional **Start GreenLuma together with the Patch** switch appears only in Patch mode and is off by default. Enabling it may make games in the unlock list unable to play online, as in GreenLuma mode, and may even crash the Steam process.
 - Normal Start removes the Patch installed by this app. Restart Steam when switching modes.
 - Only the Family Sharing main account or game owner can send game invites; shared members can accept and join. Multiplayer and invite support may vary by game.
 

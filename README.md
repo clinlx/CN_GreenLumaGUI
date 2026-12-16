@@ -7,7 +7,8 @@
 
 ## 家庭共享模式与注意事项
 
-- 在设置中打开「家庭共享 Patch 模式」后，主启动按钮使用 **InsaneFamilyPatch 1.2.1**，不会启动 GreenLuma 注入器。
+- 在设置中打开「家庭共享 Patch 模式」后，主启动按钮默认仅使用 **InsaneFamilyPatch 1.2.1**。
+- 可选的「启动 Patch 的同时启动 GreenLuma」开关仅在 Patch 模式下显示，默认关闭。开启后可能使解锁列表中的游戏回到 GreenLuma 模式下无法联网的状态，甚至导致 Steam 进程崩溃。
 - 普通启动按钮会移除由本软件安装的 Patch，切换模式需要重新启动 Steam。
 - 仅家庭共享主账号或游戏所有者能发起游戏邀请；共享成员可以接受邀请加入。具体游戏的联机与邀请支持仍可能不同。
 
@@ -336,7 +337,7 @@ GreeLuma 原工具论坛地址 : https://cs.rin.ru/forum/viewtopic.php?f=10&t=10
 
 DLLInjector.exe
 
-GreenLuma_2026_x64.dll (版本GreenLuma_2026_1.8.7)
+GreenLuma_2026_x64.dll (版本 GreenLuma_2026_1.8.9)
 
 ## 如何手动替换工具的内置文件
 

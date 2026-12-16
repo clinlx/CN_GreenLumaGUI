@@ -36,6 +36,45 @@ namespace CN_GreenLumaGUI.tools
             }
         }
 
+        public bool UseGreenLumaWithPatch { get; set; } = false;
+
+        private bool autoCloseAfterSteamStart;
+        public bool AutoCloseAfterSteamStart
+        {
+            get => autoCloseAfterSteamStart;
+            set
+            {
+                if (autoCloseAfterSteamStart == value) return;
+                autoCloseAfterSteamStart = value;
+                WeakReferenceMessenger.Default.Send(new ConfigChangedMessage(nameof(AutoCloseAfterSteamStart)));
+            }
+        }
+
+        private bool autoInjectAndStartSteam;
+        public bool AutoInjectAndStartSteam
+        {
+            get => autoInjectAndStartSteam;
+            set
+            {
+                if (autoInjectAndStartSteam == value) return;
+                autoInjectAndStartSteam = value;
+                WeakReferenceMessenger.Default.Send(new ConfigChangedMessage(nameof(AutoInjectAndStartSteam)));
+            }
+        }
+
+        private string customSteamLaunchArguments = string.Empty;
+        public string CustomSteamLaunchArguments
+        {
+            get => customSteamLaunchArguments;
+            set
+            {
+                value ??= string.Empty;
+                if (customSteamLaunchArguments == value) return;
+                customSteamLaunchArguments = value;
+                WeakReferenceMessenger.Default.Send(new ConfigChangedMessage(nameof(CustomSteamLaunchArguments)));
+            }
+        }
+
         private string languageCode = string.Empty;
         public string LanguageCode
         {
@@ -365,6 +404,10 @@ namespace CN_GreenLumaGUI.tools
             StartSuccessTimes = readConfig?.StartSuccessTimes ?? 0;
             HideStartupNotice = readConfig?.HideStartupNotice ?? false;
             UseFamilyPatch = readConfig?.UseFamilyPatch ?? false;
+            UseGreenLumaWithPatch = readConfig?.UseGreenLumaWithPatch ?? false;
+            AutoCloseAfterSteamStart = readConfig?.AutoCloseAfterSteamStart ?? false;
+            AutoInjectAndStartSteam = readConfig?.AutoInjectAndStartSteam ?? false;
+            CustomSteamLaunchArguments = readConfig?.CustomSteamLaunchArguments ?? string.Empty;
             // 優先保留 App.OnStartup 中從註冊表讀取的語言設置
             if (string.IsNullOrWhiteSpace(languageCode))
             {

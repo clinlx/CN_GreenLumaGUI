@@ -8,7 +8,6 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using System.Windows;
@@ -44,7 +43,7 @@ namespace CN_GreenLumaGUI.tools
 
         private SteamWebData()
         {
-            var handler = new DnsHandler
+            var handler = new HttpClientHandler
             {
                 //ConnectTime = TimeSpan.FromSeconds(8),
                 AllowAutoRedirect = true,// 默认为true,是否允许重定向
@@ -493,39 +492,6 @@ namespace CN_GreenLumaGUI.tools
             }
             catch { }
             return null;
-        }
-    }
-    public class DnsHandler : HttpClientHandler
-    {
-        public DnsHandler()
-        {
-        }
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            //var host = request.RequestUri.Host;
-            //var addr = host;
-            //var port = request.RequestUri.Port;
-            //TODO: 转发Steam商店域名
-            //if (DataSystem.Instance.ModifySteamDNS)
-            //{
-            //	if (host == "store.steampowered.com")
-            //	{
-            //		//CDN服务器
-            //		addr = SteamWebData.ServerAddress;
-            //		port = SteamWebData.ServerPort;
-            //		//设置请求头
-            //		request.Headers.Host = "store.steampowered.com";
-            //	}
-            //}
-            //var builder = new UriBuilder(request.RequestUri)
-            //{
-            //	Host = addr,
-            //	Port = port
-            //};
-            //request.RequestUri = builder.Uri;
-
-            return base.SendAsync(request, cancellationToken);
         }
     }
 }

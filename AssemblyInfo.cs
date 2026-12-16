@@ -11,5 +11,5 @@ using System.Windows;
 
 )]
 [assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
-[assembly: AssemblyVersion("1.8.0.*")]
+[assembly: AssemblyVersion("1.8.1.*")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CN_GreenLumaGUI.Tests")]

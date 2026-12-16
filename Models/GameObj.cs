@@ -32,10 +32,15 @@ namespace CN_GreenLumaGUI.Models
 				if (m.kind == "DarkMode")
 				{
 					OnPropertyChanged(nameof(GameBarColor));
+					OnPropertyChanged(nameof(SpacewarAccentColor));
 				}
 				else if (m.kind == nameof(DataSystem.LanguageCode))
 				{
 					OnPropertyChanged(nameof(GameText));
+				}
+				else if (m.kind == nameof(DataSystem.UseFamilyPatch))
+				{
+					OnPropertyChanged(nameof(IsFamilyPatchEnabled));
 				}
 			});
 			WeakReferenceMessenger.Default.Register<ExpandedStateChangedMessage>(this, (r, m) =>
@@ -51,6 +56,7 @@ namespace CN_GreenLumaGUI.Models
 			OnPropertyChanged(nameof(SelectAll));
 			OnPropertyChanged(nameof(GameBarColor));
 			OnPropertyChanged(nameof(GameText));
+			OnPropertyChanged(nameof(HasDlcs));
 		}
 
 		//Cmd
@@ -112,6 +118,12 @@ namespace CN_GreenLumaGUI.Models
 		}
 		private bool isSelected;
 		private bool useSpacewar;
+		[JsonIgnore]
+		public bool IsFamilyPatchEnabled => DataSystem.Instance.UseFamilyPatch;
+		[JsonIgnore]
+		public string SpacewarAccentColor => DataSystem.Instance.DarkMode ? "#B2DFDB" : "#00796B";
+		[JsonIgnore]
+		public bool HasDlcs => DlcsList.Count > 0;
 		/// <summary>Use the family patch's Spacewar fallback for this game.</summary>
 		public bool UseSpacewar
 		{

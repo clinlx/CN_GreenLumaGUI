@@ -10,6 +10,9 @@
       d:DesignWidth="800"
       FontFamily="/Fonts/#阿里巴巴普惠体"
       mc:Ignorable="d">
+	<Page.Resources>
+		<BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
+	</Page.Resources>
 
     <StackPanel>
         <ItemsControl MaxWidth="800"
@@ -96,8 +99,8 @@
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="Autorenew" />
                                     </Button>-->
                                 </Grid>
-                                <CheckBox IsChecked="{Binding UseSpacewar}" Content="{DynamicResource GameList_UseSpacewar}" BorderBrush="#000000" />
-                                <CheckBox IsChecked="{Binding SelectAll}" Content="{DynamicResource GameList_SelectAllDLC}" BorderBrush="#000000" />
+                                <CheckBox IsChecked="{Binding UseSpacewar}" Content="{DynamicResource GameList_UseSpacewar}" Foreground="{Binding SpacewarAccentColor}" BorderBrush="{Binding SpacewarAccentColor}" Visibility="{Binding IsFamilyPatchEnabled, Converter={StaticResource BooleanToVisibility}}" />
+                                <CheckBox IsChecked="{Binding SelectAll}" Content="{DynamicResource GameList_SelectAllDLC}" BorderBrush="#000000" Visibility="{Binding HasDlcs, Converter={StaticResource BooleanToVisibility}}" />
                                 <Border>
                                     <ItemsControl HorizontalAlignment="Stretch" VerticalAlignment="Top" ItemsSource="{Binding DlcsList}">
                                         <ItemsControl.ItemsPanel>
