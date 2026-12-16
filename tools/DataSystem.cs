@@ -24,6 +24,18 @@ namespace CN_GreenLumaGUI.tools
         public long StartSuccessTimes { get; set; }
         public bool HideStartupNotice { get; set; }
 
+        private bool useFamilyPatch;
+        public bool UseFamilyPatch
+        {
+            get => useFamilyPatch;
+            set
+            {
+                if (useFamilyPatch == value) return;
+                useFamilyPatch = value;
+                WeakReferenceMessenger.Default.Send(new ConfigChangedMessage(nameof(UseFamilyPatch)));
+            }
+        }
+
         private string languageCode = string.Empty;
         public string LanguageCode
         {
@@ -352,6 +364,7 @@ namespace CN_GreenLumaGUI.tools
             LastVersion = readConfig?.LastVersion ?? "null";
             StartSuccessTimes = readConfig?.StartSuccessTimes ?? 0;
             HideStartupNotice = readConfig?.HideStartupNotice ?? false;
+            UseFamilyPatch = readConfig?.UseFamilyPatch ?? false;
             // 優先保留 App.OnStartup 中從註冊表讀取的語言設置
             if (string.IsNullOrWhiteSpace(languageCode))
             {
@@ -398,6 +411,7 @@ namespace CN_GreenLumaGUI.tools
                     foreach (var i in readGameDatas)
                     {
                         AddGame(i.GameName, i.GameId, i.IsSelected, i.DlcsList, true);
+                        GetGameObjFromId(i.GameId)!.UseSpacewar = i.UseSpacewar;
                     }
                 }
             }

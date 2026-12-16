@@ -5,6 +5,12 @@
 
 [家庭共享补丁方案](https://cs.rin.ru/forum/viewtopic.php?f=41&t=163270)
 
+## 家庭共享模式与注意事项
+
+- 在设置中打开「家庭共享 Patch 模式」后，主启动按钮使用 **InsaneFamilyPatch 1.2.1**，不会启动 GreenLuma 注入器。
+- 普通启动按钮会移除由本软件安装的 Patch，切换模式需要重新启动 Steam。
+- 仅家庭共享主账号或游戏所有者能发起游戏邀请；共享成员可以接受邀请加入。具体游戏的联机与邀请支持仍可能不同。
+
 Github : https://github.com/clinlx/CN_GreenLumaGUI
 
 Gitee : https://gitee.com/clinlx/CN_GreenLumaGUI

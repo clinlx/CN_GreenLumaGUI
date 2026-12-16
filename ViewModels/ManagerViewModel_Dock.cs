@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -310,7 +311,7 @@ namespace CN_GreenLumaGUI.ViewModels
         private void StartWithInject()
         {
             //超出上限时提醒
-            if (CheckedNumNow > MaxUnlockNum)
+            if (!DataSystem.Instance.UseFamilyPatch && CheckedNumNow > MaxUnlockNum)
             {
                 _ = OutAPI.MsgBox(LocalizationService.GetString("Dock_UnlockLimitExceeded"));
                 return;
@@ -330,7 +331,10 @@ namespace CN_GreenLumaGUI.ViewModels
                 CancelWait = false;
             }
             StateToDisable();
-            Task.Run(StartSteamUnlock);
+            if (DataSystem.Instance.UseFamilyPatch)
+                Task.Run(() => StartSteamNormal(true));
+            else
+                Task.Run(StartSteamUnlock);
         }
         private void StartWithoutInject()
         {
@@ -349,7 +353,7 @@ namespace CN_GreenLumaGUI.ViewModels
                 CancelWait = false;
             }
             StateToDisable();
-            Task.Run(StartSteamNormal);
+            Task.Run(() => StartSteamNormal(false));
         }
 
         // 启动/关闭 Steam 共用按钮
@@ -412,7 +416,7 @@ namespace CN_GreenLumaGUI.ViewModels
         private int lastStartType = 0;
         private int lastStartId = 0;
         private object lastStartLock = new();
-        private async Task StartSteamNormal()
+        private async Task StartSteamNormal(bool familyPatchMode)
         {
             lastStartType = -1;
             int lastStartSteamTimes = startSteamTimesNormal;
@@ -441,7 +445,30 @@ namespace CN_GreenLumaGUI.ViewModels
             //防止前一次kill不及时，略微延时
             await Task.Delay(500);
 
-            OutAPI.PrintLog("Start Steam without inject : begin");
+            try
+            {
+                FamilyPatchManager.Apply(DataSystem.Instance.SteamPath!, familyPatchMode);
+                var spacewarIds = familyPatchMode
+                    ? DataSystem.Instance.GetGameDatas().Where(game => game.UseSpacewar).Select(game => game.GameId)
+                    : Enumerable.Empty<long>();
+                SpacewarLaunchOptions.Apply(DataSystem.Instance.SteamPath!, spacewarIds);
+                if (familyPatchMode && !VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!))
+                {
+                    StateToStartSteam();
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                StateToStartSteam();
+                OutAPI.PrintLog($"Family patch preparation failed: {ex}");
+                if (familyPatchMode && !VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!))
+                    return;
+                _ = OutAPI.MsgBox(string.Format(LocalizationService.GetString("FamilyPatch_ApplyFailed"), ex.Message), LocalizationService.GetString("Common_Error"));
+                return;
+            }
+
+            OutAPI.PrintLog(familyPatchMode ? "Start Steam with family patch : begin" : "Start Steam without inject : begin");
 
             // 正常启动 Steam（不注入）
             var steamProcess = new Process();
@@ -462,6 +489,8 @@ namespace CN_GreenLumaGUI.ViewModels
                     break;//启动已经成功则不再等待
             }
             await Task.Delay(1000);
+            if (familyPatchMode)
+                VerifyFamilyPatchFiles(DataSystem.Instance.SteamPath!);
             if (startSteamTimesNormal == lastStartSteamTimes)
             {
                 await Task.Delay(50);
@@ -476,6 +505,18 @@ namespace CN_GreenLumaGUI.ViewModels
                 OutAPI.PrintLog("Start Steam without inject : success");
             }
             lastStartType = 0;
+        }
+
+        private static bool VerifyFamilyPatchFiles(string steamExePath)
+        {
+            var damagedFiles = FamilyPatchManager.FindMissingOrChangedFiles(steamExePath);
+            if (damagedFiles.Length == 0) return true;
+            var fileNames = string.Join(", ", damagedFiles);
+            OutAPI.PrintLog($"Family patch files missing or changed: {fileNames}");
+            _ = OutAPI.MsgBox(
+                string.Format(LocalizationService.GetString("FamilyPatch_FilesMissing"), fileNames),
+                LocalizationService.GetString("Common_Warning"));
+            return false;
         }
         private async Task StartSteamUnlock()
         {
@@ -511,6 +552,8 @@ namespace CN_GreenLumaGUI.ViewModels
                 KillSteam();
                 //防止前一次kill不及时，略微延时
                 await Task.Delay(500);
+                FamilyPatchManager.Apply(DataSystem.Instance.SteamPath!, false);
+                SpacewarLaunchOptions.Apply(DataSystem.Instance.SteamPath!, Enumerable.Empty<long>());
                 DateTime beginTime = DateTime.Now;
                 //解锁模式启动steam
                 if (DataSystem.Instance.CheckedNum > 0)

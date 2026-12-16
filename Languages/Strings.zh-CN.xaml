@@ -6,6 +6,13 @@
     <sys:String x:Key="Startup_DoNotShowAgain">不再在启动时显示此警告</sys:String>
     <sys:String x:Key="Startup_Acknowledge">我已了解</sys:String>
     <sys:String x:Key="Settings_ShowRiskWarning">查看风险警告</sys:String>
+    <sys:String x:Key="Settings_FamilyPatchLabel">家庭共享 Patch 模式（启用后不使用 GreenLuma）</sys:String>
+    <sys:String x:Key="Settings_FamilyPatchNote">主启动按钮将使用 InsaneFamilyPatch 1.2.1，不会运行 GreenLuma 注入器或应用列表；普通启动按钮会移除本软件安装的 Patch。仅支持 64 位 Steam；切换模式后需重启 Steam。</sys:String>
+    <sys:String x:Key="GameList_UseSpacewar">此游戏使用 Spacewar 回退（仅 Patch 模式，-onlinefix）</sys:String>
+    <sys:String x:Key="FamilyPatch_Requires64Bit">InsaneFamilyPatch 1.2.1 仅提供 64 位 DLL，不能用于 32 位 Steam。</sys:String>
+    <sys:String x:Key="FamilyPatch_NoActiveAccount">无法确定当前自动登录的 Steam 账号，不能写入游戏启动选项。</sys:String>
+    <sys:String x:Key="FamilyPatch_ApplyFailed">配置家庭共享补丁失败：{0}</sys:String>
+    <sys:String x:Key="FamilyPatch_FilesMissing">家庭共享 Patch 文件丢失或被修改：{0}。安全软件可能已将其隔离，请检查隔离记录。Patch 可能未生效。</sys:String>
     <sys:String x:Key="Startup_NoticeMessage" xml:space="preserve">Steam 已在服务端对家庭共享进行校验。继续使用低于 1.8.0 的 CN-GreenLumaGUI 版本，或低于 1.8.8 的 GreenLuma 版本，可能导致被强制退出登录，甚至存在封号风险，不建议继续使用这些旧版本。
 
 新版本不再支持家庭共享下多人同时在线联机。部分不进行 Steam 验证的游戏或许仍可使用，但不保证可用。

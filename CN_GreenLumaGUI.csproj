@@ -22,6 +22,8 @@
     <None Remove="DLLInjector\DLLInjector32.exe.b64" />
     <None Remove="DLLInjector\GreenLuma.dll.b64" />
     <None Remove="DLLInjector\GreenLuma32.dll.b64" />
+    <None Remove="DLLInjector\InsaneFamily.dll.b64" />
+    <None Remove="DLLInjector\xinput1_4.dll.b64" />
     <None Remove="DLLInjector\GreenLuma2SteamFamilies.dll.b64" />
     <None Remove="DLLInjector\spcrun.exe.b64" />
     <None Remove="Fonts\阿里巴巴普惠体.ttf" />
@@ -61,6 +63,8 @@
     <EmbeddedResource Include="DLLInjector\configTemp.ini" />
     <EmbeddedResource Include="DLLInjector\GreenLuma.dll.b64" />
     <EmbeddedResource Include="DLLInjector\GreenLuma32.dll.b64" />
+    <EmbeddedResource Include="DLLInjector\InsaneFamily.dll.b64" />
+    <EmbeddedResource Include="DLLInjector\xinput1_4.dll.b64" />
     <EmbeddedResource Include="DLLInjector\spcrun.exe.b64" />
     <EmbeddedResource Include="README-en-US.md" />
     <EmbeddedResource Include="README-ru-RU.md" />

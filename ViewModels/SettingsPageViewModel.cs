@@ -85,6 +85,10 @@ namespace CN_GreenLumaGUI.ViewModels
                 {
                     OnPropertyChanged(nameof(IsNewFamilyModel));
                 }
+                if (m.kind == nameof(DataSystem.UseFamilyPatch))
+                {
+                    OnPropertyChanged(nameof(IsUseFamilyPatch));
+                }
                 if (m.kind == nameof(DataSystem.Instance.ClearSteamAppCache))
                 {
                     OnPropertyChanged(nameof(IsClearSteamAppCache));
@@ -292,6 +296,11 @@ namespace CN_GreenLumaGUI.ViewModels
         {
             get { return DataSystem.Instance.ClearSteamAppCache; }
             set { DataSystem.Instance.ClearSteamAppCache = value; }
+        }
+        public bool IsUseFamilyPatch
+        {
+            get => DataSystem.Instance.UseFamilyPatch;
+            set => DataSystem.Instance.UseFamilyPatch = value;
         }
         public bool IsSingleConfigFileMode
         {

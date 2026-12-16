@@ -3,6 +3,12 @@
 
 [Family Sharing patch](https://cs.rin.ru/forum/viewtopic.php?f=41&t=163270)
 
+## Family Sharing modes and notes
+
+- Enable **Family Sharing Patch mode** in Settings to make the main Start button use **InsaneFamilyPatch 1.2.1** instead of the GreenLuma injector.
+- Normal Start removes the Patch installed by this app. Restart Steam when switching modes.
+- Only the Family Sharing main account or game owner can send game invites; shared members can accept and join. Multiplayer and invite support may vary by game.
+
 * This document was translated by Gemini, Qwen, and Deepseek. Accuracy not guaranteed for technical terminology. *
 
 ---

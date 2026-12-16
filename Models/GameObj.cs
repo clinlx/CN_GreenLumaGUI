@@ -111,6 +111,19 @@ namespace CN_GreenLumaGUI.Models
 			}
 		}
 		private bool isSelected;
+		private bool useSpacewar;
+		/// <summary>Use the family patch's Spacewar fallback for this game.</summary>
+		public bool UseSpacewar
+		{
+			get => useSpacewar;
+			set
+			{
+				if (useSpacewar == value) return;
+				useSpacewar = value;
+				OnPropertyChanged();
+				DataSystem.Instance.SaveData();
+			}
+		}
 		public bool IsSelected
 		{
 			get
