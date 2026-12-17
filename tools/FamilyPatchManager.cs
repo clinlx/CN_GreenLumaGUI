@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace CN_GreenLumaGUI.tools;
 
@@ -14,6 +15,9 @@ public static class FamilyPatchManager
     public const string Version = "1.2.1";
     private const string MarkerName = ".cn-greenlumagui-family-patch.json";
     private const string BackupSuffix = ".cn-greenlumagui.backup";
+    private static readonly Regex OverrideDllName = new(
+        @"^InsaneFamily(?:Patch)?(?:[._ -]?v?(?<version>\d+(?:\.\d+){1,3}))?\.dll$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Dictionary<string, string> ExpectedHashes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["InsaneFamily.dll"] = "0E137AC0F8B4245B3E2C4495DA717ACC33FD8B9A65AEC8729D8F05DC5EFA19D8",
@@ -40,30 +44,63 @@ public static class FamilyPatchManager
         if (enabled && Is32BitExecutable(steamExePath))
             throw new InvalidOperationException(LocalizationService.GetString("FamilyPatch_Requires64Bit"));
 
-        var payloads = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        if (enabled)
-        {
-            foreach (var (name, expectedHash) in ExpectedHashes)
-            {
-                var resourceName = $"CN_GreenLumaGUI.DLLInjector.{name}.b64";
-                using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
-                    ?? throw new InvalidOperationException($"Missing embedded resource: {resourceName}");
-                using var reader = new StreamReader(stream);
-                var bytes = Convert.FromBase64String(reader.ReadToEnd());
-                if (!string.Equals(Hash(bytes), expectedHash, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"Invalid embedded family patch file: {name}");
-                payloads[name] = bytes;
-            }
-        }
+        var payloads = enabled ? LoadPayloads(GLFileTools.GreenLumaOverrideDir)
+            : new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         ApplyToDirectory(steamDirectory, enabled, payloads);
+    }
+
+    internal static Dictionary<string, byte[]> LoadPayloads(string overrideDirectory)
+    {
+        var payloads = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        var overrideDll = FindOverrideDll(overrideDirectory);
+        foreach (var (name, expectedHash) in ExpectedHashes)
+        {
+            if (name == "InsaneFamily.dll" && overrideDll is not null)
+            {
+                payloads[name] = File.ReadAllBytes(overrideDll);
+                OutAPI.PrintLog($"Family patch DLL override: {Path.GetFileName(overrideDll)}");
+                continue;
+            }
+            var resourceName = $"CN_GreenLumaGUI.DLLInjector.{name}.b64";
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
+                ?? throw new InvalidOperationException($"Missing embedded resource: {resourceName}");
+            using var reader = new StreamReader(stream);
+            var bytes = Convert.FromBase64String(reader.ReadToEnd());
+            if (!string.Equals(Hash(bytes), expectedHash, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Invalid embedded family patch file: {name}");
+            payloads[name] = bytes;
+        }
+        return payloads;
+    }
+
+    internal static string? FindOverrideDll(string overrideDirectory)
+    {
+        if (!Directory.Exists(overrideDirectory)) return null;
+        return Directory.EnumerateFiles(overrideDirectory)
+            .Select(path => (Path: path, Match: OverrideDllName.Match(Path.GetFileName(path))))
+            .Where(candidate => candidate.Match.Success)
+            .Select(candidate => (candidate.Path,
+                Version: System.Version.TryParse(candidate.Match.Groups["version"].Value, out var version) ? version : null))
+            .OrderByDescending(candidate => candidate.Version is not null)
+            .ThenByDescending(candidate => candidate.Version)
+            .ThenBy(candidate => Path.GetFileName(candidate.Path), StringComparer.OrdinalIgnoreCase)
+            .Select(candidate => candidate.Path)
+            .FirstOrDefault();
     }
 
     /// <summary>Checks both deployed files, including changes or quarantine after installation.</summary>
     public static string[] FindMissingOrChangedFiles(string steamExePath)
+        => FindMissingOrChangedFiles(steamExePath, GLFileTools.GreenLumaOverrideDir);
+
+    internal static string[] FindMissingOrChangedFiles(string steamExePath, string overrideDirectory)
     {
         var steamDirectory = Path.GetDirectoryName(Path.GetFullPath(steamExePath))
             ?? throw new DirectoryNotFoundException("Steam directory not found.");
-        return ExpectedHashes
+        var expectedHashes = new Dictionary<string, string>(ExpectedHashes, StringComparer.OrdinalIgnoreCase);
+        var overrideDll = FindOverrideDll(overrideDirectory);
+        if (overrideDll is not null)
+            expectedHashes["InsaneFamily.dll"] = Hash(File.ReadAllBytes(overrideDll));
+        return expectedHashes
             .Where(entry => !MatchesExpectedHash(Path.Combine(steamDirectory, entry.Key), entry.Value))
             .Select(entry => entry.Key)
             .ToArray();

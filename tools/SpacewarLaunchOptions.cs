@@ -8,33 +8,54 @@ using System.Text.RegularExpressions;
 
 namespace CN_GreenLumaGUI.tools;
 
-/// <summary>Manages only the -onlinefix launch options added by this application.</summary>
+public readonly record struct PatchLaunchOptions(bool Spacewar, bool Dlc, bool RealAppId = false)
+{
+    internal string[] Tokens =>
+        (Spacewar, Dlc, RealAppId) switch
+        {
+            (true, true, true) => ["-onlinefix", "-realappid", "-dlc"],
+            (true, true, false) => ["-onlinefix", "-dlc"],
+            (true, false, true) => ["-onlinefix", "-realappid"],
+            (true, false, false) => ["-onlinefix"],
+            (false, true, _) => ["-dlc"],
+            _ => []
+        };
+}
+
+/// <summary>Manages only the FamilyPatch launch switches added by this application.</summary>
 public static class SpacewarLaunchOptions
 {
     private const long SteamIdBase = 76561197960265728L;
     private const string MarkerSuffix = ".cn-greenlumagui-spacewar.json";
     private static readonly Regex OnlineFix = new(@"(?<!\S)-onlinefix(?!\S)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex Dlc = new(@"(?<!\S)-dlc(?!\S)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex RealAppId = new(@"(?<!\S)-realappid(?!\S)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private sealed class ManagedOption
     {
         public ManagedOption() { }
         public string? Before { get; set; }
         public string? Applied { get; set; }
+        public string? AddedTokens { get; set; }
     }
 
     private sealed class Marker
     {
         public Marker() { }
-        public int Version { get; set; } = 2;
+        public int Version { get; set; } = 3;
         public Dictionary<long, ManagedOption> Options { get; set; } = new();
     }
 
     public static void Apply(string steamExePath, IEnumerable<long> spacewarGameIds)
+        => Apply(steamExePath, spacewarGameIds.ToDictionary(id => id, _ => new PatchLaunchOptions(true, false)));
+
+    public static void Apply(string steamExePath, IReadOnlyDictionary<long, PatchLaunchOptions> options)
     {
         var steamDirectory = Path.GetDirectoryName(Path.GetFullPath(steamExePath))
             ?? throw new DirectoryNotFoundException("Steam directory not found.");
         var userdata = Path.Combine(steamDirectory, "userdata");
-        var desired = spacewarGameIds.Where(id => id > 0).ToHashSet();
+        var desired = options.Where(pair => pair.Key > 0 && pair.Value.Tokens.Length > 0)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
         string? activeAccount = desired.Count > 0 ? FindActiveAccount(steamDirectory) : null;
         if (desired.Count > 0 && activeAccount is null)
             throw new InvalidOperationException(LocalizationService.GetString("FamilyPatch_NoActiveAccount"));
@@ -54,7 +75,7 @@ public static class SpacewarLaunchOptions
             var isActive = string.Equals(Path.GetFileName(accountDirectory), activeAccount, StringComparison.Ordinal);
             if (isActive || File.Exists(config + MarkerSuffix))
             {
-                try { ApplyToConfig(config, isActive ? desired : new HashSet<long>()); }
+                try { ApplyToConfig(config, isActive ? desired : new Dictionary<long, PatchLaunchOptions>()); }
                 catch (Exception ex) when (!isActive &&
                     ex is InvalidDataException or JsonException or IOException or UnauthorizedAccessException or DecoderFallbackException)
                 {
@@ -67,6 +88,9 @@ public static class SpacewarLaunchOptions
     }
 
     internal static void ApplyToConfig(string configFile, IReadOnlySet<long> desired)
+        => ApplyToConfig(configFile, desired.ToDictionary(id => id, _ => new PatchLaunchOptions(true, false)));
+
+    internal static void ApplyToConfig(string configFile, IReadOnlyDictionary<long, PatchLaunchOptions> desired)
     {
         var markerFile = configFile + MarkerSuffix;
         if (desired.Count == 0 && !File.Exists(markerFile)) return;
@@ -80,27 +104,29 @@ public static class SpacewarLaunchOptions
         if (desired.Count == 0 && managed.Count == 0) return;
         var edits = new Dictionary<long, SteamVdfGuard.LaunchOptionChange>();
         bool markerChanged = false;
-        foreach (var id in managed.Keys.Except(desired).ToArray())
+        foreach (var id in managed.Keys.Union(desired.Keys).ToArray())
         {
             var option = SteamVdfText.GetLaunchOptions(config, id);
-            var updatedOption = RemoveManagedOption(option, managed[id]);
+            managed.TryGetValue(id, out var previous);
+            var baseOption = previous is null ? option : RemoveManagedOption(option, previous);
+            var tokens = desired.TryGetValue(id, out var flags) ? flags.Tokens : [];
+            var added = tokens.Where(token => !HasToken(baseOption, token)).ToArray();
+            var updatedOption = added.Length == 0 ? baseOption :
+                string.IsNullOrWhiteSpace(baseOption) ? string.Join(' ', added) : baseOption!.TrimEnd() + " " + string.Join(' ', added);
             if (!string.Equals(option, updatedOption, StringComparison.Ordinal))
             {
                 config = SteamVdfText.SetLaunchOptions(config, id, updatedOption);
                 edits[id] = new SteamVdfGuard.LaunchOptionChange(option, updatedOption);
             }
-            markerChanged |= managed.Remove(id);
-        }
-        foreach (var id in desired)
-        {
-            var existingOption = SteamVdfText.GetLaunchOptions(config, id);
-            var option = existingOption ?? "";
-            if (OnlineFix.IsMatch(option)) continue; // User's existing option is not ours.
-            var updatedOption = string.IsNullOrWhiteSpace(option) ? "-onlinefix" : option.TrimEnd() + " -onlinefix";
-            config = SteamVdfText.SetLaunchOptions(config, id, updatedOption);
-            edits[id] = new SteamVdfGuard.LaunchOptionChange(existingOption, updatedOption);
-            managed[id] = new ManagedOption { Before = existingOption, Applied = updatedOption };
-            markerChanged = true;
+            if (added.Length == 0)
+                markerChanged |= managed.Remove(id);
+            else
+            {
+                var addedTokens = string.Join(' ', added);
+                if (previous?.Before != baseOption || previous?.Applied != updatedOption || previous?.AddedTokens != addedTokens)
+                    markerChanged = true;
+                managed[id] = new ManagedOption { Before = baseOption, Applied = updatedOption, AddedTokens = addedTokens };
+            }
         }
         var changed = config != originalConfig;
         if (!changed && !markerChanged) return;
@@ -157,8 +183,11 @@ public static class SpacewarLaunchOptions
         {
             var marker = JsonSerializer.Deserialize<Marker>(document.RootElement.GetRawText())
                 ?? throw new InvalidDataException("Invalid Spacewar launch option record.");
-            if (marker.Version != 2 || marker.Options is null)
+            if (marker.Version is not (2 or 3) || marker.Options is null)
                 throw new InvalidDataException("Unsupported Spacewar launch option record.");
+            if (marker.Version == 2)
+                foreach (var option in marker.Options.Values)
+                    option.AddedTokens ??= "-onlinefix";
             return marker.Options;
         }
         if (document.RootElement.ValueKind != JsonValueKind.Array)
@@ -188,7 +217,7 @@ public static class SpacewarLaunchOptions
                 }
                 catch (InvalidDataException) { /* The old backup cannot establish ownership. */ }
             }
-            result[id] = new ManagedOption { Before = before, Applied = applied };
+            result[id] = new ManagedOption { Before = before, Applied = applied, AddedTokens = "-onlinefix" };
         }
         return result;
     }
@@ -196,8 +225,9 @@ public static class SpacewarLaunchOptions
     private static string? RemoveManagedOption(string? current, ManagedOption managed)
     {
         var applied = managed.Applied;
-        if (current is null || string.IsNullOrEmpty(applied) ||
-            !applied.EndsWith("-onlinefix", StringComparison.OrdinalIgnoreCase) ||
+        var addedTokens = managed.AddedTokens;
+        if (current is null || string.IsNullOrEmpty(applied) || string.IsNullOrEmpty(addedTokens) ||
+            !applied.EndsWith(addedTokens, StringComparison.OrdinalIgnoreCase) ||
             !ContainsManagedOption(current, applied))
             return current;
         if (current == applied) return managed.Before;
@@ -205,7 +235,7 @@ public static class SpacewarLaunchOptions
         var match = current.IndexOf(applied, StringComparison.Ordinal);
         if (current.IndexOf(applied, match + applied.Length, StringComparison.Ordinal) >= 0)
             return current;
-        var tokenStart = match + applied.Length - "-onlinefix".Length;
+        var tokenStart = match + applied.Length - addedTokens.Length;
         var start = tokenStart;
         var end = match + applied.Length;
         if (start > 0 && char.IsWhiteSpace(current[start - 1])) start--;
@@ -227,6 +257,14 @@ public static class SpacewarLaunchOptions
         }
         return false;
     }
+
+    private static bool HasToken(string? option, string token) => token switch
+    {
+        "-onlinefix" => OnlineFix.IsMatch(option ?? ""),
+        "-realappid" => RealAppId.IsMatch(option ?? ""),
+        "-dlc" => Dlc.IsMatch(option ?? ""),
+        _ => false
+    };
 
     private static string? FindActiveAccount(string steamDirectory)
     {

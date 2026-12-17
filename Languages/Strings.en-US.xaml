@@ -11,6 +11,8 @@
     <sys:String x:Key="Settings_GreenLumaWithPatchLabel">Start GreenLuma together with the Patch</sys:String>
     <sys:String x:Key="Settings_GreenLumaWithPatchNote">Games in the unlock list may return to the GreenLuma state where online play does not work, and the Steam process may even crash.</sys:String>
     <sys:String x:Key="GameList_UseSpacewar">Enable SpaceWar disguise for this game's FamilyPatch</sys:String>
+    <sys:String x:Key="GameList_UseFamilyPatchDlc">Unlock DLC with Patch</sys:String>
+    <sys:String x:Key="GameList_UseRealAppId">When disguise is enabled, let this game read its real AppID</sys:String>
     <sys:String x:Key="Settings_AutoCloseAfterSteamStart">Close this app automatically after starting Steam</sys:String>
     <sys:String x:Key="Settings_AutoInjectAndStartSteam">If Steam is not running when this app opens, inject and start it automatically</sys:String>
     <sys:String x:Key="Settings_AutoInjectAndStartSteamNote">Uses the current main Start mode; Patch settings apply when Patch mode is enabled.</sys:String>

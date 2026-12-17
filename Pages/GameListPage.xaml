@@ -100,6 +100,8 @@
                                     </Button>-->
                                 </Grid>
                                 <CheckBox IsChecked="{Binding UseSpacewar}" Content="{DynamicResource GameList_UseSpacewar}" Foreground="{Binding SpacewarAccentColor}" BorderBrush="{Binding SpacewarAccentColor}" Visibility="{Binding IsFamilyPatchEnabled, Converter={StaticResource BooleanToVisibility}}" />
+                                <CheckBox IsChecked="{Binding UseRealAppId}" Content="{DynamicResource GameList_UseRealAppId}" Foreground="{Binding SpacewarAccentColor}" BorderBrush="{Binding SpacewarAccentColor}" Visibility="{Binding IsFamilyPatchEnabled, Converter={StaticResource BooleanToVisibility}}" />
+                                <CheckBox IsChecked="{Binding UseFamilyPatchDlc}" Content="{DynamicResource GameList_UseFamilyPatchDlc}" Foreground="{Binding SpacewarAccentColor}" BorderBrush="{Binding SpacewarAccentColor}" Visibility="{Binding IsFamilyPatchEnabled, Converter={StaticResource BooleanToVisibility}}" />
                                 <CheckBox IsChecked="{Binding SelectAll}" Content="{DynamicResource GameList_SelectAllDLC}" BorderBrush="#000000" Visibility="{Binding HasDlcs, Converter={StaticResource BooleanToVisibility}}" />
                                 <Border>
                                     <ItemsControl HorizontalAlignment="Stretch" VerticalAlignment="Top" ItemsSource="{Binding DlcsList}">

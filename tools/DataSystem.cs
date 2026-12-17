@@ -455,6 +455,8 @@ namespace CN_GreenLumaGUI.tools
                     {
                         AddGame(i.GameName, i.GameId, i.IsSelected, i.DlcsList, true);
                         GetGameObjFromId(i.GameId)!.UseSpacewar = i.UseSpacewar;
+                        GetGameObjFromId(i.GameId)!.UseFamilyPatchDlc = i.UseFamilyPatchDlc;
+                        GetGameObjFromId(i.GameId)!.UseRealAppId = i.UseRealAppId;
                     }
                 }
             }

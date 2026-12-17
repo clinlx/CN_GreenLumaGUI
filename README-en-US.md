@@ -1,8 +1,6 @@
 | [简体中文](./README.md) | [English](./README-en-US.md) | [繁體中文](./README-zh-TW.md) | [Русский](./README-ru-RU.md) | [Українська](./README-uk-UA.md) |
 | :---: | :---: | :---: | :---: | :---: |
 
-[Family Sharing patch](https://cs.rin.ru/forum/viewtopic.php?f=41&t=163270)
-
 ## Family Sharing modes and notes
 
 - Enable **Family Sharing Patch mode** in Settings to make the main Start button use only **InsaneFamilyPatch 1.2.1** by default.
@@ -15,6 +13,10 @@
 ---
 
 # Introduction to CN-GreenLumaGUI :
+
+GreenLuma original forum thread: https://cs.rin.ru/forum/viewtopic.php?f=10&t=103709
+
+Family Sharing patch forum thread: https://cs.rin.ru/forum/viewtopic.php?f=41&t=163270
 
 ![](./Pictures/icon.png)
 
@@ -335,3 +337,7 @@ Thank you for your understanding and support.
 
 Sincerely,
 **The Developer of CN-GreenLumaGUI**
+
+## License scope
+
+This project's license applies only to project source code that we have the right to license. It does not cover third-party binaries distributed with the project, including DLL and EXE files stored as Base64. We do not have the complete corresponding source code for those files. Refer to their respective rights holders for their license terms.

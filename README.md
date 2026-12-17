@@ -3,8 +3,6 @@
 | [简体中文](./README.md) | [English](./README-en-US.md) | [繁體中文](./README-zh-TW.md) | [Русский](./README-ru-RU.md) | [Українська](./README-uk-UA.md) |
 | :---: | :---: | :---: | :---: | :---: |
 
-[家庭共享补丁方案](https://cs.rin.ru/forum/viewtopic.php?f=41&t=163270)
-
 ## 家庭共享模式与注意事项
 
 - 在设置中打开「家庭共享 Patch 模式」后，主启动按钮默认仅使用 **InsaneFamilyPatch 1.2.1**。
@@ -17,6 +15,8 @@ Github : https://github.com/clinlx/CN_GreenLumaGUI
 Gitee : https://gitee.com/clinlx/CN_GreenLumaGUI
 
 GreeLuma 原工具论坛地址 : https://cs.rin.ru/forum/viewtopic.php?f=10&t=103709
+
+家庭共享补丁方案论坛地址 : https://cs.rin.ru/forum/viewtopic.php?f=41&t=163270
 
 ![](./Pictures/icon.png)
 
@@ -393,3 +393,7 @@ CN-GreenLumaGUI 不以创建一个包罗万象的软件为目标，因此后续�
 感谢您的理解与支持。
 
 —— **CN-GreenLumaGUI 开发者**
+
+## 授权范围
+
+本项目的授权仅适用于我们有权授权的项目源码，不包括随项目提供的第三方二进制文件（包括以 Base64 形式保存的 DLL 和 EXE）。我们没有这些文件的完整对应源码；其许可条件请以各自权利人的说明为准。

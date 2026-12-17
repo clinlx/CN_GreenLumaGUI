@@ -11,6 +11,8 @@
     <sys:String x:Key="Settings_GreenLumaWithPatchLabel">Запускать GreenLuma вместе с патчем</sys:String>
     <sys:String x:Key="Settings_GreenLumaWithPatchNote">Игры из списка разблокировки могут снова оказаться в состоянии GreenLuma, при котором сетевая игра не работает; возможен даже сбой процесса Steam.</sys:String>
     <sys:String x:Key="GameList_UseSpacewar">Включить маскировку под SpaceWar для FamilyPatch этой игры</sys:String>
+    <sys:String x:Key="GameList_UseFamilyPatchDlc">Разблокировать DLC через Patch</sys:String>
+    <sys:String x:Key="GameList_UseRealAppId">При включённой маскировке показывать игре её настоящий AppID</sys:String>
     <sys:String x:Key="Settings_AutoCloseAfterSteamStart">Автоматически закрывать программу после запуска Steam</sys:String>
     <sys:String x:Key="Settings_AutoInjectAndStartSteam">Если при открытии программы Steam не запущен, автоматически выполнить инъекцию и запуск</sys:String>
     <sys:String x:Key="Settings_AutoInjectAndStartSteamNote">Используется текущий основной режим запуска; в режиме Patch действуют настройки Patch.</sys:String>

@@ -11,6 +11,8 @@
     <sys:String x:Key="Settings_GreenLumaWithPatchLabel">启动 Patch 的同时启动 GreenLuma</sys:String>
     <sys:String x:Key="Settings_GreenLumaWithPatchNote">可能使解锁列表中的游戏回到 GreenLuma 模式下无法联网的状态，甚至导致 Steam 进程崩溃。</sys:String>
     <sys:String x:Key="GameList_UseSpacewar">为此游戏的 FamilyPatch 开启 SpaceWar 伪装</sys:String>
+    <sys:String x:Key="GameList_UseFamilyPatchDlc">使用 Patch 解锁 DLC</sys:String>
+    <sys:String x:Key="GameList_UseRealAppId">开启伪装时，让此游戏读取真实 AppID</sys:String>
     <sys:String x:Key="Settings_AutoCloseAfterSteamStart">启动 Steam 后自动关闭本软件</sys:String>
     <sys:String x:Key="Settings_AutoInjectAndStartSteam">打开本软件时若 Steam 未运行，就自动注入并启动</sys:String>
     <sys:String x:Key="Settings_AutoInjectAndStartSteamNote">按当前主启动模式执行；Patch 模式下遵循 Patch 设置。</sys:String>

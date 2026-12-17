@@ -118,6 +118,8 @@ namespace CN_GreenLumaGUI.Models
 		}
 		private bool isSelected;
 		private bool useSpacewar;
+		private bool useFamilyPatchDlc;
+		private bool useRealAppId;
 		[JsonIgnore]
 		public bool IsFamilyPatchEnabled => DataSystem.Instance.UseFamilyPatch;
 		[JsonIgnore]
@@ -132,6 +134,30 @@ namespace CN_GreenLumaGUI.Models
 			{
 				if (useSpacewar == value) return;
 				useSpacewar = value;
+				OnPropertyChanged();
+				DataSystem.Instance.SaveData();
+			}
+		}
+		/// <summary>Unlock this game's DLC through the FamilyPatch launch flag.</summary>
+		public bool UseFamilyPatchDlc
+		{
+			get => useFamilyPatchDlc;
+			set
+			{
+				if (useFamilyPatchDlc == value) return;
+				useFamilyPatchDlc = value;
+				OnPropertyChanged();
+				DataSystem.Instance.SaveData();
+			}
+		}
+		/// <summary>Keep the game's own AppID visible while using Spacewar networking.</summary>
+		public bool UseRealAppId
+		{
+			get => useRealAppId;
+			set
+			{
+				if (useRealAppId == value) return;
+				useRealAppId = value;
 				OnPropertyChanged();
 				DataSystem.Instance.SaveData();
 			}

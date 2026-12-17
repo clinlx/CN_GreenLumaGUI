@@ -566,10 +566,13 @@ namespace CN_GreenLumaGUI.ViewModels
             lock (patchPreparationLock)
             {
                 FamilyPatchManager.Apply(steamExePath, familyPatchMode);
-                var spacewarIds = familyPatchMode
-                    ? DataSystem.Instance.GetGameDatas().Where(game => game.UseSpacewar).Select(game => game.GameId)
-                    : Enumerable.Empty<long>();
-                SpacewarLaunchOptions.Apply(steamExePath, spacewarIds);
+                var patchOptions = familyPatchMode
+                    ? DataSystem.Instance.GetGameDatas()
+                        .Where(game => game.UseSpacewar || game.UseFamilyPatchDlc)
+                        .ToDictionary(game => game.GameId,
+                            game => new PatchLaunchOptions(game.UseSpacewar, game.UseFamilyPatchDlc, game.UseRealAppId))
+                    : new Dictionary<long, PatchLaunchOptions>();
+                SpacewarLaunchOptions.Apply(steamExePath, patchOptions);
             }
         }
         private async Task StartSteamUnlock(bool familyPatchMode)

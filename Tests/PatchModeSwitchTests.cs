@@ -10,6 +10,104 @@ namespace CN_GreenLumaGUI.Tests;
 public class PatchModeSwitchTests
 {
     [Fact]
+    public void FamilyPatchOverrideUsesNewestMainDllAndKeepsBuiltInLoader()
+    {
+        var root = Directory.CreateTempSubdirectory("CN_GreenLumaGUI_PatchOverride_").FullName;
+        try
+        {
+            var overrideDirectory = Path.Combine(root, "override");
+            var steamDirectory = Path.Combine(root, "steam");
+            Directory.CreateDirectory(overrideDirectory);
+            Directory.CreateDirectory(steamDirectory);
+            File.WriteAllBytes(Path.Combine(overrideDirectory, "InsaneFamily.dll"), new byte[] { 1 });
+            File.WriteAllBytes(Path.Combine(overrideDirectory, "InsaneFamilyPatch_1.2.2.dll"), new byte[] { 2 });
+            File.WriteAllBytes(Path.Combine(overrideDirectory, "InsaneFamilyPatch_1.3.0.dll"), new byte[] { 3 });
+            File.WriteAllBytes(Path.Combine(overrideDirectory, "InsaneFamilyInjector_9.9.9.dll"), new byte[] { 9 });
+            File.WriteAllBytes(Path.Combine(overrideDirectory, "xinput1_4.dll"), new byte[] { 8 });
+
+            Assert.Equal("InsaneFamilyPatch_1.3.0.dll", Path.GetFileName(FamilyPatchManager.FindOverrideDll(overrideDirectory)));
+            var payloads = FamilyPatchManager.LoadPayloads(overrideDirectory);
+            Assert.Equal(new byte[] { 3 }, payloads["InsaneFamily.dll"]);
+            Assert.NotEqual(new byte[] { 8 }, payloads["xinput1_4.dll"]);
+
+            FamilyPatchManager.ApplyToDirectory(steamDirectory, true, payloads);
+            var steamExe = Path.Combine(steamDirectory, "steam.exe");
+            Assert.Empty(FamilyPatchManager.FindMissingOrChangedFiles(steamExe, overrideDirectory));
+            File.Delete(Path.Combine(steamDirectory, "InsaneFamily.dll"));
+            Assert.Contains("InsaneFamily.dll", FamilyPatchManager.FindMissingOrChangedFiles(steamExe, overrideDirectory));
+            FamilyPatchManager.ApplyToDirectory(steamDirectory, true, payloads);
+
+            FamilyPatchManager.ApplyToDirectory(steamDirectory, false, new Dictionary<string, byte[]>());
+            Assert.False(File.Exists(Path.Combine(steamDirectory, "InsaneFamily.dll")));
+            Assert.True(File.Exists(Path.Combine(overrideDirectory, "InsaneFamilyPatch_1.3.0.dll")));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void RealAppIdFlagOnlyAppliesWhenSpacewarIsEnabled()
+    {
+        Assert.Empty(new PatchLaunchOptions(false, false, true).Tokens);
+        Assert.Equal(new[] { "-dlc" }, new PatchLaunchOptions(false, true, true).Tokens);
+        Assert.Equal(new[] { "-onlinefix", "-realappid" }, new PatchLaunchOptions(true, false, true).Tokens);
+    }
+
+    [Fact]
+    public void PatchFlagsApplyTogetherAndCleanupPreservesLaterUserOptions()
+    {
+        var directory = Directory.CreateTempSubdirectory("CN_GreenLumaGUI_PatchFlags_").FullName;
+        try
+        {
+            var path = Path.Combine(directory, "localconfig.vdf");
+            File.WriteAllText(path, "\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"apps\" { \"123\" { \"LaunchOptions\" \"-existing\" } } } } } }");
+            SpacewarLaunchOptions.ApplyToConfig(path, new Dictionary<long, PatchLaunchOptions>
+            {
+                [123] = new(true, true, true)
+            });
+            Assert.Equal("-existing -onlinefix -realappid -dlc", SteamVdfText.GetLaunchOptions(File.ReadAllText(path), 123));
+            File.WriteAllText(path, File.ReadAllText(path).Replace("-realappid -dlc", "-realappid -dlc -user"));
+
+            SpacewarLaunchOptions.ApplyToConfig(path, new Dictionary<long, PatchLaunchOptions>());
+            Assert.Equal("-existing -user", SteamVdfText.GetLaunchOptions(File.ReadAllText(path), 123));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void DlcFlagWorksWithoutSpacewarAndDoesNotClaimUserFlag()
+    {
+        var directory = Directory.CreateTempSubdirectory("CN_GreenLumaGUI_PatchDlc_").FullName;
+        try
+        {
+            var path = Path.Combine(directory, "localconfig.vdf");
+            File.WriteAllText(path, "\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"apps\" { \"123\" { \"LaunchOptions\" \"-dlc -existing\" } } } } } }");
+            SpacewarLaunchOptions.ApplyToConfig(path, new Dictionary<long, PatchLaunchOptions> { [123] = new(false, true) });
+            SpacewarLaunchOptions.ApplyToConfig(path, new Dictionary<long, PatchLaunchOptions>());
+            Assert.Equal("-dlc -existing", SteamVdfText.GetLaunchOptions(File.ReadAllText(path), 123));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void ExistingSpacewarMarkerUpgradesWhenNewFlagsAreEnabled()
+    {
+        var directory = Directory.CreateTempSubdirectory("CN_GreenLumaGUI_PatchUpgrade_").FullName;
+        try
+        {
+            var path = Path.Combine(directory, "localconfig.vdf");
+            File.WriteAllText(path, "\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"apps\" { \"123\" { \"LaunchOptions\" \"-existing\" } } } } } }");
+            SpacewarLaunchOptions.ApplyToConfig(path, new HashSet<long> { 123 });
+            var markerFile = path + ".cn-greenlumagui-spacewar.json";
+            File.WriteAllText(markerFile, File.ReadAllText(markerFile).Replace("\"Version\":3", "\"Version\":2").Replace(",\"AddedTokens\":\"-onlinefix\"", ""));
+
+            SpacewarLaunchOptions.ApplyToConfig(path, new Dictionary<long, PatchLaunchOptions> { [123] = new(true, true, true) });
+            Assert.Equal("-existing -onlinefix -realappid -dlc", SteamVdfText.GetLaunchOptions(File.ReadAllText(path), 123));
+            SpacewarLaunchOptions.ApplyToConfig(path, new Dictionary<long, PatchLaunchOptions>());
+            Assert.Equal("-existing", SteamVdfText.GetLaunchOptions(File.ReadAllText(path), 123));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+    [Fact]
     public void IndependentVdfCheckRejectsAnUnrelatedSettingChange()
     {
         var original = "\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"Other\" \"original\" \"apps\" { \"123\" { } } } } } }";
